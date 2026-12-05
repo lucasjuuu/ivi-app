@@ -32,9 +32,8 @@ class IVI_LLM(nn.Module):
         x=self.embed(idx)
         for b in self.blocks: x=b(x)
         return self.head(self.norm(x))
-
-model=IVI_LLM(vocab_size); model.load_state_dict(paquete['pesos']); model.eval()
-st.success("IVI lista con tu cerebro")
+        
+model=IVI_LLM(vocab_size); model.load_state_dict(paquete['pesos'], strict=False); model.eval()
 
 def generar(inicio):
     idx=torch.tensor([encode(inicio)])
