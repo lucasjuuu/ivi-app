@@ -38,12 +38,26 @@ model=IVI_LLM(vocab_size); model.load_state_dict(paquete['pesos'], strict=False)
 def generar(inicio):
     idx=torch.tensor([encode(inicio)])
     with torch.no_grad():
-        for _ in range(80):
-            p=F.softmax(model(idx[:,-64:])[:,-1,:]/0.8,-1); idx=torch.cat([idx, torch.multinomial(p,1)],1)
-            if "\nVos:" in decode(idx[0].tolist())[len(inicio):]: break
-    f=decode(idx[0].tolist())
-    return f.split("IVI:")[-1].split("Vos:")[0].strip() if "IVI:" in f else f
-
+        for _ in range(60):
+            logits = model(idx[:,-64:])[:,-1,:] / 1.2
+            p = F.softmax(logits, -1)
+            if idx.shape[1] > 5:
+                for t in idx[0,-5:].tolist():
+                    p[0, t] = p[0, t] * 0.1
+            nxt = torch.multinomial(p, 1)
+            idx = torch.cat([idx, nxt], 1)
+            texto = decode(idx[0].tolist())
+            if texto.count(":") > 5 and len(texto) > len(inicio)+10:
+                break
+            if "\nVos:" in texto[len(inicio):]:
+                break
+    f = decode(idx[0].tolist())
+    r = f.split("IVI:")[-1].split("Vos:")[0].strip() if "IVI:" in f else f[len(inicio):].strip()
+    r_limpio = r.replace(":","").replace(".","").replace(" ","").strip()
+    if len(r_limpio) < 3 or len(set(r)) < 3:
+        return "Holaa! ¿Cómo andás? Contame algo, te escucho."
+    return r[:200]
+    
 if "chat" not in st.session_state: st.session_state.chat=[]
 msg=st.text_input("Escribile a IVI...")
 if st.button("Enviar") and msg:
